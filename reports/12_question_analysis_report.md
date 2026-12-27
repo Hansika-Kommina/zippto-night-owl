@@ -11,7 +11,7 @@
 
 # 1. Executive Summary
 
-This analysis evaluates Zippto's midnight-to-4 AM delivery launch across four cities. It examines demand, city performance, average order value, delivery operations, contribution margin, customer repeat behaviour, refunds and the free-delivery experiment.
+This report evaluates Zippto's midnight-to-4 AM delivery launch across four cities. It examines demand, city performance, average order value, delivery operations, contribution margin, customer repeat behaviour, refunds, data quality and the free-delivery experiment.
 
 ### Key findings
 
@@ -26,7 +26,9 @@ This analysis evaluates Zippto's midnight-to-4 AM delivery launch across four ci
 
 ### Overall conclusion
 
-Zippto has meaningful late-night demand and encouraging repeat behaviour. However, the current night operating model is not profitable under the supplied cost assumptions. Free delivery increases order frequency, but the additional activity does not currently translate into attractive unit economics.
+Zippto has meaningful late-night demand and encouraging repeat behaviour. However, the current night operating model is not profitable under the supplied cost assumptions.
+
+The free-delivery experiment increased order frequency, but the additional activity came with substantially worse economics.
 
 The recommended approach is to improve night profitability and test targeted promotions instead of introducing unrestricted free delivery.
 
@@ -37,7 +39,7 @@ The recommended approach is to improve night profitability and test targeted pro
 ### Definitions
 
 - **Night order:** Order placed between 00:00:00 and 03:59:59 IST.
-- **Day order:** Order placed outside the night window.
+- **Day order:** Order placed outside the defined night window.
 - **Since launch:** Orders placed on or after 28 September 2026, 00:00 IST.
 - **Delivered-order analysis:** Delivered orders only, after removing duplicate order IDs and test orders.
 - **Net GMV:** Delivered-order GMV plus the negative value of refunds attributed to the corresponding original orders.
@@ -57,7 +59,7 @@ The cleaning process included:
 
 After cleaning and excluding test orders, the analysis contained 335,647 business records, including 316,981 delivered orders.
 
-There were 102,224 raw rows with UTC-stamped timestamps.
+There were **102,224 raw rows with UTC-stamped timestamps**.
 
 Refund rows were identified using the `-R` suffix and matched to their original order IDs. For profitability and refund comparisons, refunds were attributed to the original order's time period.
 
@@ -67,26 +69,26 @@ The before-and-after launch order-volume comparison is descriptive. It should no
 
 ---
 
-# 3. Answers to the 12 Business Questions
+# 3. Complete Answer and Query Summary
 
-## Complete Answer and Query Table
-
-| No. | Business question | Answer | Analysis query / calculation |
+| No. | Business question | Answer | Query / calculation |
 |---|---|---|---|
-| 1 | Delivered orders after cleaning across 16 weeks | **316,981** | Count records where status = DELIVERED after deduplication and test-order exclusion. |
-| 2 | Net GMV by city since launch | **Bengaluru ₹3,21,23,771.74; Mumbai ₹2,91,64,027.49; Gurugram ₹1,70,17,372.66; Hyderabad ₹1,68,15,852.52.** | Group since-launch delivered orders by city; add matched negative refund GMV; sort descending. |
+| 1 | Delivered orders after cleaning across 16 weeks | **316,981** | Count delivered records after deduplication and test-order exclusion. |
+| 2 | Net GMV by city since launch | **Bengaluru ₹3,21,23,771.74; Mumbai ₹2,91,64,027.49; Gurugram ₹1,70,17,372.66; Hyderabad ₹1,68,15,852.52.** | Group since-launch delivered orders by city, add matched negative refund GMV, and rank descending. |
 | 3 | Share of since-launch orders that were night orders | **16.89%** | Night delivered orders / total since-launch delivered orders × 100. |
 | 4 | Night versus day AOV | **Night ₹475.08; Day ₹575.30** | Average GMV grouped by night/day period. |
-| 5 | Night versus day on-time delivery | **Night 80.31%; Day 66.58%** | Average on-time indicator grouped by night/day × 100. |
-| 6 | Contribution margin per order | **Night −₹24.36; Day +₹94.88** | Net revenue minus rider cost, packaging cost and allocated night store cost; divide total contribution margin by delivered orders. |
+| 5 | Night versus day on-time delivery | **Night 80.31%; Day 66.58%** | On-time delivered orders / valid delivered orders × 100, grouped by period. |
+| 6 | Contribution margin per order | **Night −₹24.36; Day +₹94.88** | Net revenue minus rider, packaging and allocated night store costs, divided by delivered orders. |
 | 7 | City with most negative night contribution margin | **Hyderabad: −₹54.67 per order** | Group night contribution margin by city and sort ascending. |
 | 8 | Night repeat rate | **85.72%** | Customers with 2+ night orders / customers with at least 1 night order × 100. |
-| 9 | Refund rate: night versus day | **Night 2.72%; Day 1.81%** | Absolute attributed refund GMV / gross GMV × 100. |
+| 9 | Refund rate: night versus day | **Night 2.72%; Day 1.81%** | Absolute attributed refund GMV / delivered-order GMV × 100. |
 | 10 | Duplicate order rows removed | **3,702** | Raw order rows minus unique order IDs. |
 | 11 | Raw rows with UTC timestamps | **102,224** | Count raw timestamp values identified as UTC-stamped. |
-| 12 | Free-delivery experiment lift | **14.92% increase in night orders per assigned user** | Compare average night orders per assigned user in free-delivery and control groups; calculate percentage lift. |
+| 12 | Free-delivery experiment lift | **14.92% increase in night orders per assigned user** | Compare average night orders per assigned user in free-delivery and control groups. |
 
 ---
+
+# 4. Detailed Analysis of the 12 Questions
 
 ## Question 1: How many delivered orders are there after cleaning across all 16 weeks?
 
@@ -96,7 +98,9 @@ After deduplicating order IDs, standardizing the dataset and excluding test orde
 
 **Query:**
 
-`COUNT(order_id) WHERE status = 'DELIVERED'` on the cleaned dataset after excluding test orders.
+`COUNT(order_id) WHERE status = 'DELIVERED'`
+
+Applied to the cleaned dataset after deduplication and test-order exclusion.
 
 **Interpretation:**
 
@@ -115,10 +119,10 @@ This is the cleaned delivered-order baseline used for the business analysis. It 
 | 3 | Gurugram | ₹1,73,51,666.92 | −₹3,34,294.26 | **₹1,70,17,372.66** |
 | 4 | Hyderabad | ₹1,71,33,019.82 | −₹3,17,167.30 | **₹1,68,15,852.52** |
 
-**Query:**
+**Query / calculation:**
 
 1. Filter delivered orders placed on or after 28 September 2026.
-2. Group delivered GMV by `city_clean`.
+2. Group delivered-order GMV by `city_clean`.
 3. Match refund IDs after removing the `-R` suffix to original delivered order IDs in the since-launch cohort.
 4. Group matched negative refund GMV by the original order's city.
 5. Calculate:
@@ -127,11 +131,11 @@ This is the cleaned delivered-order baseline used for the business analysis. It 
 
 6. Sort cities by net GMV in descending order.
 
+A total of 5,677 refund rows matched delivered orders in the since-launch cohort. Another 4,328 refund rows did not match that cohort and were not deducted from these city totals.
+
 **Interpretation:**
 
 Bengaluru generates the highest net GMV, followed by Mumbai, Gurugram and Hyderabad. Bengaluru and Mumbai are the two largest contributors to since-launch net GMV.
-
-A total of 5,677 refund rows matched delivered orders in the since-launch cohort. Another 4,328 refund rows did not match that cohort and were not deducted from these city totals.
 
 ---
 
@@ -145,21 +149,19 @@ A total of 5,677 refund rows matched delivered orders in the since-launch cohort
 | Day | 144,383 | 83.11% |
 | **Total** | **173,726** | **100.00%** |
 
-**Query:**
+**Query / calculation:**
 
-`Night order share = (Night delivered orders / Total since-launch delivered orders) × 100`
+`Night Order Share = (Night Delivered Orders / Total Since-launch Delivered Orders) × 100`
 
 `= (29,343 / 173,726) × 100 = 16.89%`
 
 **Interpretation:**
 
-Approximately one in six delivered orders since launch was placed during the night window. This indicates meaningful late-night demand, although demand share alone does not establish profitability.
+Approximately one in six delivered orders since launch was placed during the defined night window. This indicates meaningful late-night demand, although demand share by itself does not establish profitability.
 
 ---
 
 ## Question 4: How does average order value compare between night and day since launch?
-
-**Answer:**
 
 | Period | Average order value |
 |---|---:|
@@ -167,23 +169,23 @@ Approximately one in six delivered orders since launch was placed during the nig
 | Day | ₹575.30 |
 | Difference | −₹100.22 |
 
-Night AOV is approximately **17.42% lower** than day AOV.
+Night AOV was **₹100.22 lower**, or approximately **17.42% lower**, than day AOV.
 
-**Query:**
+**Query / calculation:**
 
-`AOV = Average delivered-order GMV grouped by hour_band`
+`AOV = Total GMV / Number of Delivered Orders`
 
-`Percentage difference = ((Night AOV − Day AOV) / Day AOV) × 100`
+Calculate separately for night and day orders.
+
+`Percentage Difference = ((Night AOV − Day AOV) / Day AOV) × 100`
 
 **Interpretation:**
 
-Night customers spend less per order on average. This matters because late-night operations have higher rider costs and additional store operating costs. Lower AOV makes it harder for night orders to absorb those expenses.
+Night customers spend less per order on average. This matters because late-night delivery has higher rider costs and additional store operating costs. Lower AOV makes it harder for night orders to absorb those costs.
 
 ---
 
 ## Question 5: What is the on-time delivery percentage for night versus day orders?
-
-**Answer:**
 
 | Period | On-time delivery |
 |---|---:|
@@ -191,93 +193,89 @@ Night customers spend less per order on average. This matters because late-night
 | Day | 66.58% |
 | Difference | +13.73 percentage points |
 
-**Query:**
+**Query / calculation:**
 
-`On-time delivery percentage = Average(on_time indicator) × 100`
+`On-time Rate = (Orders Delivered Within Promised Time / Valid Delivered Orders) × 100`
 
-Calculate separately for night and day delivered orders.
+Calculate separately for night and day using records with valid delivery and promised durations.
 
 **Interpretation:**
 
-Night deliveries have a higher observed on-time percentage than day deliveries. This is a positive operational signal and suggests that late-night delivery performance is not necessarily the main weakness of the service.
+Night orders had a higher on-time delivery percentage than day orders in this dataset. This is a positive operational signal.
+
+However, on-time performance should be considered alongside cost and customer outcomes. Better on-time performance does not necessarily mean the night operation is financially sustainable.
 
 ---
 
-## Question 6: What is the contribution margin per order for night versus day?
+## Question 6: What is contribution margin per order for night versus day?
 
-**Answer:**
+Contribution margin is estimated as:
 
-| Metric | Night | Day |
-|---|---:|---:|
-| Delivered orders | 29,343 | 144,383 |
-| Average net revenue | ₹110.87 | ₹136.69 |
-| Rider cost per order | ₹58.00 | ₹34.81 |
-| Packaging cost per order | ₹7.00 | ₹7.00 |
-| Allocated night store cost per order | ₹70.23 | ₹0.00 |
-| **Contribution margin per order** | **−₹24.36** | **+₹94.88** |
-| Total contribution margin | −₹7,14,893.05 | +₹1,36,99,481.55 |
+`Contribution Margin = Net Revenue − Rider Cost − Packaging Cost − Allocated Night Store Cost`
 
-**Query:**
+Net revenue uses the goods gross-margin assumption, discounts, attributed refunds and delivery fees.
 
-The analysis uses the supplied assumptions:
+The supplied assumptions include:
 
 - Gross margin on goods: 22%.
 - Packaging cost: ₹7 per order.
 - Night store operating cost: ₹2,300 per store-night.
-- Rider cost depends on delivery hour.
+- Rider cost varies by delivery hour.
 
-Net revenue:
+| Metric | Day | Night |
+|---|---:|---:|
+| Delivered orders | 144,383 | 29,343 |
+| Average net revenue/order | ₹136.69 | ₹110.87 |
+| Average rider cost/order | ₹34.81 | ₹58.00 |
+| Packaging cost/order | ₹7.00 | ₹7.00 |
+| Allocated store cost/order | ₹0.00 | ₹70.23 |
+| **Contribution margin/order** | **+₹94.88** | **−₹24.36** |
+| **Total contribution margin** | **+₹13,699,481.55** | **−₹714,893.05** |
 
-`0.22 × (GMV − Discount + Refund GMV) + Delivery Fee`
+**Query / calculation:**
 
-Contribution margin:
+`Net Revenue = 0.22 × (GMV − Discount + Refund GMV) + Delivery Fee`
 
-`Net Revenue − Rider Cost − Packaging Cost − Allocated Night Store Cost`
+`Contribution Margin = Net Revenue − Rider Cost − Packaging Cost − Allocated Night Store Cost`
 
-Contribution margin per order:
-
-`Total Contribution Margin / Delivered Orders`
+`Contribution Margin per Order = Total Contribution Margin / Delivered Orders`
 
 Night store cost is allocated across the applicable store-night operations, including store-nights with no orders.
 
 **Interpretation:**
 
-Night operations lose approximately ₹24.36 per delivered order, while day operations generate approximately ₹94.88 per order. The major pressure comes from higher night rider costs and fixed night store costs.
+Day orders generate a positive estimated contribution margin of ₹94.88 per order. Night orders lose approximately ₹24.36 per order under the current cost assumptions.
 
-The current night operating model therefore requires cost improvements before scaling.
+The main night cost pressures are higher rider cost, additional night store operating costs, and lower average order value.
+
+A sensitivity check shows that reducing night rider cost from ₹58 to ₹34 per order would move the estimated night contribution margin from −₹24.36 to approximately −₹0.36 per order, assuming all other inputs remain unchanged. This is a scenario, not a forecast or guaranteed saving.
 
 ---
 
-## Question 7: Which city has the most negative night contribution margin per order?
+## Question 7: Which city has the most negative contribution margin per night order?
 
 **Answer: Hyderabad, at −₹54.67 per night order.**
 
-| City | Night orders | Contribution margin per order |
+| City | Night orders | Contribution margin per night order |
 |---|---:|---:|
 | Bengaluru | 10,070 | −₹4.69 |
 | Mumbai | 8,973 | −₹12.34 |
 | Gurugram | 5,239 | −₹53.49 |
 | Hyderabad | 5,061 | **−₹54.67** |
 
-**Query:**
-
-`GROUP BY city_clean WHERE hour_band = 'Night'`
-
-Calculate:
+**Query / calculation:**
 
 `City Night CM per Order = City Total Night CM / City Night Orders`
 
-Sort the result in ascending order.
+Group night orders by `city_clean` and sort contribution margin per order in ascending order.
 
 **Interpretation:**
 
-Hyderabad has the weakest night unit economics, closely followed by Gurugram. Bengaluru performs comparatively better, with a much smaller negative contribution margin.
-
-Zippto should investigate city-level rider availability, delivery distances, order density and store utilization before expanding night operations uniformly.
+Hyderabad has the weakest night contribution margin per order, narrowly below Gurugram. These cities should be investigated for differences in order density, rider availability and cost, delivery distance, store utilization and order economics.
 
 ---
 
-## Question 8: What percentage of customers who placed a night order placed two or more night orders?
+## Question 8: What is the night repeat-customer rate?
 
 **Answer: 85.72%.**
 
@@ -287,159 +285,186 @@ Zippto should investigate city-level rider availability, delivery distances, ord
 | Customers with two or more night orders | 7,687 |
 | Night repeat rate | **85.72%** |
 
-**Query:**
+**Query / calculation:**
 
 1. Filter delivered orders to the night period since launch.
 2. Group by `customer_id`.
 3. Count night orders per customer.
-4. Divide customers with at least two night orders by customers with at least one night order.
+4. Calculate:
 
-`Night Repeat Rate = (Customers with 2+ night orders / Customers with 1+ night order) × 100`
+`Night Repeat Rate = (Customers with 2+ Night Orders / Customers with 1+ Night Order) × 100`
+
+`= (7,687 / 8,968) × 100 = 85.72%`
 
 **Interpretation:**
 
-The repeat rate is encouraging and suggests that many customers have used the night service more than once. However, repeat behaviour alone does not prove long-term retention or profitability.
+A high share of customers who tried night delivery placed another night order during the observed period. This suggests that night usage is not limited to one-time trial behaviour.
+
+This is an observed repeat rate, not a measure of long-term retention. A cohort-based retention analysis would be needed to understand how repeat behaviour changes over time.
 
 ---
 
-## Question 9: What is the refund rate for night versus day orders?
+## Question 9: How does the refund rate compare between night and day?
 
-**Answer:**
+Refund rate is calculated as refund value divided by delivered-order GMV, using the absolute value of refunds.
 
-| Period | Gross GMV | Refund GMV | Refund rate |
+| Period | Delivered-order GMV | Refund value | Refund rate |
 |---|---:|---:|---:|
-| Night | ₹1,39,40,154.26 | −₹3,78,998.28 | **2.72%** |
-| Day | ₹8,30,63,651.18 | −₹15,03,782.75 | **1.81%** |
+| Day | ₹83,063,651.18 | ₹1,503,782.75 | 1.81% |
+| Night | ₹13,940,154.26 | ₹378,998.28 | 2.72% |
 
-Night refund rate is approximately **0.91 percentage points higher** than day refund rate.
+Night refund rate was **0.91 percentage points higher** than day refund rate. Relative to the day rate, the night rate was approximately 50.3% higher.
 
-**Query:**
+**Query / calculation:**
 
-`Refund Rate = (Absolute Attributed Refund GMV / Gross GMV) × 100`
+`Refund Rate = (Absolute Attributed Refund GMV / Delivered-order GMV) × 100`
 
-Refunds are matched to their original orders and assigned to the original order's night/day period.
+Calculate separately for night and day using the original order's time period.
 
 **Interpretation:**
 
-Night orders have a higher refund rate than day orders. Zippto should investigate whether late-night refunds are associated with item availability, substitutions, order accuracy or customer expectations.
+Refunds consume a larger share of night GMV. The business should investigate night-specific causes such as item availability, picking accuracy, substitutions, delivery handling and customer support resolution.
+
+The comparison is descriptive; it does not identify the cause of the higher night refund rate.
 
 ---
 
 ## Question 10: How many duplicate order rows were removed?
 
-**Answer: 3,702 repeated order rows.**
+**Answer: 3,702 repeated order-ID rows were removed beyond the first record for each order ID.**
 
-| Metric | Count |
+| Data quality metric | Count |
 |---|---:|
 | Raw order rows | 340,249 |
-| Unique order IDs | 336,547 |
-| Repeated rows removed | **3,702** |
+| Unique order IDs after deduplication | 336,547 |
+| Repeated rows beyond the first occurrence | **3,702** |
 
-**Query:**
+**Query / calculation:**
 
-`Duplicate Rows Removed = Raw Row Count − Unique Order ID Count`
+`Repeated Order-ID Rows = Raw Order Rows − Unique Order IDs`
 
 `= 340,249 − 336,547 = 3,702`
 
 **Interpretation:**
 
-Deduplication was performed using order IDs rather than relying only on exact row matching. This prevents the same order from being counted more than once.
+The repeated IDs were not all exact duplicate rows. Some reflected the same business order represented with differences such as UTC versus IST timestamps or city spelling variations.
+
+Deduplicating on `order_id` prevents one business order from being counted multiple times.
 
 ---
 
-## Question 11: How many raw rows had UTC timestamps?
+## Question 11: How many raw rows had UTC-stamped timestamps?
 
-**Answer: 102,224 rows.**
+**Answer: 102,224 raw rows.**
 
-**Query:**
+The dataset contained both timestamps that were already represented in IST and legacy timestamps marked with a UTC `Z` suffix.
 
-Count raw timestamp values identified as UTC-stamped, including legacy POS timestamp values carrying the `Z` suffix.
+**Query / calculation:**
+
+Count raw timestamp values identified as UTC-stamped using the timestamp format and timezone indicator.
 
 **Interpretation:**
 
-The source contained timestamps in different formats. UTC timestamps were converted to IST before assigning the night/day category. This was essential to avoid incorrectly classifying orders around midnight.
+The UTC-stamped values were parsed as UTC and converted to Asia/Kolkata. App timestamps without an explicit timezone were interpreted as IST according to the dataset's conventions.
+
+Timezone normalization is essential for correct hour-of-day analysis. Without it, an order could be assigned to the wrong day/night period, affecting demand, AOV, delivery performance, refunds and profitability comparisons.
 
 ---
 
-## Question 12: Did free delivery increase night orders per assigned user?
+## Question 12: What was the effect of free delivery on night orders per assigned user?
 
-**Answer: Yes. Free delivery increased night orders per assigned user by 14.92%.**
+**Answer: The free-delivery group recorded 14.92% more night orders per assigned user than the control group.**
 
 | Metric | Control | Free delivery |
 |---|---:|---:|
 | Assigned users | 20,902 | 21,098 |
-| Users with night orders | 4,426 | 4,542 |
+| Users with at least one night order | 4,426 | 4,542 |
 | Night orders | 13,589 | 15,754 |
 | Night orders per assigned user | 0.650 | 0.747 |
-| Conversion rate | 21.18% | 21.53% |
+| Night-order conversion | 21.18% | 21.53% |
 | Average order value | ₹474.54 | ₹475.54 |
 | Contribution margin per order | −₹11.17 | −₹35.74 |
 | Contribution margin per assigned customer | −₹7.26 | −₹26.69 |
 
-**Query:**
+### Order-frequency result
 
-1. Group experiment assignments into control and free-delivery groups.
-2. Count night orders for each group.
-3. Divide night orders by assigned users.
-4. Calculate percentage lift:
+- Difference in night orders per assigned user: **0.0966**
+- 95% confidence interval: **0.067 to 0.1262**
+- Welch t-test p-value: **1.66 × 10⁻¹⁰**
+- Relative lift: **14.92%**
 
-`Lift = ((Free Delivery Orders per User − Control Orders per User) / Control Orders per User) × 100`
+The order-frequency difference is statistically significant under the test used.
 
-`= ((0.747 − 0.650) / 0.650) × 100 ≈ 14.92%`
+### Conversion result
 
-**Statistical findings:**
+- Control conversion: **21.18%**
+- Free-delivery conversion: **21.53%**
+- Difference: **0.35 percentage points**
+- Conversion z-test p-value: **0.3773**
 
-- Night order frequency increased significantly; Welch t-test p-value was approximately 1.66 × 10⁻¹⁰.
-- Conversion changed from 21.18% to 21.53%, but the difference was not statistically significant (p = 0.3773).
-- AOV was almost unchanged.
-- Contribution margin per assigned customer was substantially worse in the free-delivery group.
+The conversion difference is not statistically significant at conventional significance levels.
 
-**Interpretation:**
+### Customer economics
 
-Free delivery increased night order frequency, but the increase did not translate into a statistically significant conversion improvement. The free-delivery group also had substantially worse contribution margin per assigned customer.
+Average order value was almost the same in both groups: ₹474.54 for control and ₹475.54 for free delivery.
 
-Therefore, higher order frequency alone is not sufficient justification for a universal free-delivery rollout.
+However, contribution margin per assigned customer was substantially worse in the free-delivery group:
 
----
+- Control: **−₹7.26**
+- Free delivery: **−₹26.69**
+- Difference: **−₹19.43 per assigned customer**
 
-# 4. Business Recommendations
+The estimated difference had a 95% confidence interval of approximately **−₹20.81 to −₹18.05**, with a very small p-value (approximately **5.10 × 10⁻¹⁶⁶**).
 
-Based on the analysis, the following actions are recommended:
+**Query / calculation:**
 
-1. **Improve night unit economics:** Reduce rider cost and improve order density before expanding the night service.
-2. **Investigate Hyderabad and Gurugram:** These cities have the most negative night contribution margins per order.
-3. **Investigate night refunds:** Night refunds represent a higher share of GMV than day refunds.
-4. **Protect repeat behaviour:** Understand which customers and use cases are driving the observed night repeat rate.
-5. **Avoid blanket free delivery:** Use targeted promotions and measure incremental contribution margin rather than order volume alone.
-6. **Improve store utilization:** Review the fixed cost of night-enabled stores and the number of orders served per store-night.
-7. **Monitor performance by city and hour:** Overall night metrics can hide important differences between operating areas and time periods.
+`Night Orders per Assigned User = Total Night Orders / Assigned Users`
 
----
+`Percentage Lift = ((Free Delivery Rate − Control Rate) / Control Rate) × 100`
 
-# 5. Limitations and Assumptions
+Compare the assigned-user averages using a Welch t-test. Compare conversion rates using a two-proportion z-test.
 
-- The analysis is based on the supplied dataset and its stated cost assumptions.
-- The before-and-after launch comparison is descriptive and does not establish causation.
-- Night repeat rate is measured over the observed period and is not a formal long-term retention metric.
-- Contribution margin depends on the supplied gross-margin, rider-cost, packaging-cost and store-cost assumptions.
-- Refunds were attributed to original orders where a match was available.
-- The experiment results should be interpreted within the supplied assignment and analysis design.
-- Statistical significance does not automatically establish long-term business value.
+**Interpretation and recommendation:**
+
+Free delivery increased order frequency, but did not produce a statistically significant increase in the share of assigned customers who placed at least one night order. AOV was also nearly unchanged.
+
+Most importantly, contribution margin per assigned customer was substantially worse in the free-delivery group.
+
+**Recommendation:** Do not roll out free delivery universally based only on the order-frequency lift. First test targeted incentives, minimum basket values, customer or city segments, and operational cost improvements. Evaluate incremental contribution margin alongside order frequency and conversion.
 
 ---
 
-# 6. Final Conclusion
+# 5. Overall Business Recommendations
 
-Zippto's midnight-to-4 AM service has demonstrated meaningful customer demand, positive repeat behaviour and better observed on-time delivery performance than the day period.
-
-However, lower night AOV, higher refunds, increased rider expenses and fixed store operating costs result in negative night contribution margin.
-
-The free-delivery experiment increased night order frequency by 14.92%, but did not significantly improve conversion and was associated with substantially worse contribution margin per assigned customer.
-
-**Final recommendation:** Do not expand unrestricted free delivery or scale night operations uniformly across all cities. First improve night unit economics, investigate city-level losses and refunds, and run targeted experiments that optimize incremental contribution margin rather than order volume alone.
-
-The objective should be to make night demand sustainably profitable, not simply to generate more night orders.
+1. **Improve night unit economics before scaling.** Night contribution margin is negative under the current assumptions.
+2. **Prioritize Hyderabad and Gurugram for diagnosis.** They have the most negative city-level night contribution margins per order.
+3. **Investigate the night refund gap.** Night refunds represent a higher share of GMV than day refunds.
+4. **Protect the positive customer signal.** The observed night repeat rate is encouraging; understand which customer cohorts and use cases drive it.
+5. **Use targeted promotions rather than blanket free delivery.** The experiment increased order frequency but worsened contribution margin per assigned customer.
+6. **Improve operational efficiency.** Rider cost, order density, store utilization and delivery distance are important levers to investigate.
+7. **Keep monitoring by city and hour.** A single overall night metric can hide meaningful differences between operating areas and hours.
 
 ---
 
-**End of Report**
+# 6. Limitations and Assumptions
+
+- The analysis is based on the supplied business-case dataset and its stated cost assumptions.
+- The 16-week before-and-after launch order-volume comparison is descriptive and should not be interpreted as proof that the launch caused the increase.
+- The night repeat rate is measured over the observed period; it is not a formal long-term retention metric.
+- Contribution margin depends on the provided gross-margin, rider-cost, packaging-cost and store-cost assumptions. Changes to these assumptions will change the result.
+- The free-delivery experiment results should be interpreted within the experiment's assignment and analysis design. Statistical significance does not by itself establish long-term business value.
+- Refund rows were matched to original orders where possible. Unmatched refund rows were not allocated to the since-launch city totals.
+
+---
+
+# 7. Conclusion
+
+The analysis shows that Zippto has meaningful late-night demand and encouraging repeat behaviour. Night service also has a higher observed on-time delivery rate than day service.
+
+However, night orders have lower AOV, a higher refund rate and negative contribution margin under the current operating-cost assumptions.
+
+The free-delivery experiment increased night order frequency, but did not significantly improve conversion and was associated with materially worse contribution margin per assigned customer.
+
+The recommended path is to improve night unit economics, investigate city-level cost differences and refunds, and use targeted experiments before expanding incentives or scaling the service further.
+
+**Final business recommendation: Prioritize profitable night operations over order growth at any cost.**
